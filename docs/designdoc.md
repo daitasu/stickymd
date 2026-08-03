@@ -47,8 +47,17 @@ npm 依存は package.json で管理し、`npm install` でフラットな node_
 | node_modules レイアウト | `nodeModulesDir: "auto"` は Next.js ビルドが失敗。`"manual"` + `npm install` で成功 |
 | unstable フラグ | `["detect-cjs", "node-globals", "unsafe-proto", "sloppy-imports"]` で動作 |
 | 実行時パーミッション | `--allow-env --allow-sys --allow-read --allow-write --allow-net` |
-| tray / Dock API | `Deno.Tray`（`attachPanel` でトレイ直下のパネル表示・`toggle()`）と `Deno.dock.setVisible(false)` が公式ドキュメントに存在。Next.js 自動検出モードへの組み込みは `--preload` で行う想定（未検証。Desktop 統合フェーズで確認する） |
+| tray / Dock API | `Deno.Tray` + `attachPanel`（トレイクリックでトグル）、`Deno.dock.setVisible(false)` が動作 |
 | oxfmt / oxlint | oxfmt 0.61.0 / oxlint 1.76.0 が Deno の npm 互換で動作 |
+
+tray と Dock の制御は、Next.js 自動検出モードでは本体エントリに手を入れられないため `--preload desktop/tray.ts` で組み込む。desktop API の型は `deno.desktop` lib が提供し、tsc の対象からは外して `deno check`（`deno task desktop:check`）で検証する。
+
+Desktop 統合フェーズで追加で確定した制約:
+
+- **サーバチャンクの minify 無効化が必要**: Deno の CJS ローダーが minify 済みの `.next/server` チャンク（API route）の読み込みに `SyntaxError` で失敗する。`next.config.ts` で `experimental.serverMinification: false` を設定して回避（負荷によらず再現したため、環境要因ではなく非互換）
+- **実行時パーミッションに `--allow-ffi --allow-run` が追加で必要**: `next start` が `next.config.ts`（TypeScript）の変換に SWC のネイティブバイナリを FFI で読み込むため
+- **preload からの `win.hide()` は使えない**: 起動時ウィンドウを隠すとアプリごと終了する（実測）。そのため起動時ウィンドウは表示したままとし、常駐の主 UI はトレイパネルが担う
+- **非対話シェルからの `.app` 起動は不安定**（同一バイナリで生存と即終了が入れ替わる）。トレイ操作を含む対話的な動作確認は手動検証に委ねる
 
 tray 常駐の組み込みが実現できない場合は通常ウィンドウアプリとして完成させ、常駐化は Deno Desktop の成熟後に対応する（設計レビューで受容したリスク）。`.app` バンドルは node_modules を同梱するため 360MB 程度になる。サイズ削減は本プロジェクトの目的外とし追わない。
 
