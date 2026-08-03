@@ -1,0 +1,14 @@
+{
+  "nodeModulesDir": "manual",
+  "unstable": ["detect-cjs", "node-globals", "unsafe-proto", "sloppy-imports"],
+  "tasks": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "desktop": "deno desktop --allow-env --allow-sys --allow-read --allow-write --allow-net .",
+    "api:gen": "tsp compile typespec/main.tsp --emit @typespec/openapi3 && orval",
+    "test": "vitest run",
+    "lint": "oxlint src next.config.ts orval.config.ts vitest.config.ts",
+    "fmt": "oxfmt src next.config.ts orval.config.ts vitest.config.ts deno.json package.json tsconfig.json"
+  }
+}
